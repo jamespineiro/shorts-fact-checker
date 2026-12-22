@@ -1,0 +1,865 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gran of Salt: Finding misinformation, so you don't have to</title>
+  <meta name="description" content="Gran of Salt is a free Chrome extension that fact-checks YouTube Shorts while you watch and explains the answer in plain language, right on the video.">
+  <meta property="og:title" content="Gran of Salt">
+  <meta property="og:description" content="Finding misinformation, so you don't have to. A friendly fact-checker for YouTube Shorts, built for older viewers and their families.">
+  <meta property="og:image" content="assets/logo.jpg">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+      /* Brand colors, taken from the Gran of Salt pitch deck */
+      --navy: #1f3d63;
+      --navy-ink: #17304f;
+      --blue: #4a7ba6;
+      --blue-soft: #e6eef6;
+      --red: #b8443a;
+      --red-soft: #fcefed;
+      --orange: #d9884a;
+      --orange-soft: #fbefe4;
+      --green: #3d7a3a;
+      --green-soft: #e8f3e6;
+      --paper: #fafaf7;
+      --card: #ffffff;
+      --line: #e3e1da;
+      --ink: #1d2733;
+      --muted: #4f5b68;
+      --radius: 18px;
+      --shadow: 0 1px 2px rgba(23,48,79,.06), 0 8px 24px rgba(23,48,79,.07);
+      --wrap: 1120px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition: none !important; } }
+    body {
+      margin: 0; background: var(--paper); color: var(--ink);
+      font: 400 19px/1.6 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    img { max-width: 100%; height: auto; display: block; }
+    .hero .wrap > *, .demo-grid > *, .mission-grid > *, .install-grid > *, .feedback-box > * { min-width: 0; }
+    a { color: var(--navy); }
+    h1, h2, h3 { font-family: Fredoka, Inter, system-ui, sans-serif; color: var(--navy); line-height: 1.15; margin: 0; letter-spacing: -.005em; }
+    h2 { font-size: clamp(32px, 4.4vw, 46px); font-weight: 600; }
+    h3 { font-size: 24px; font-weight: 600; }
+    p { margin: 0; }
+    .wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 24px; }
+    section { padding: 88px 0; }
+    .eyebrow {
+      display: inline-block; font: 700 15px/1 Inter, sans-serif; letter-spacing: .08em; text-transform: uppercase;
+      color: var(--blue); margin-bottom: 14px;
+    }
+    .lead { font-size: 21px; color: var(--muted); max-width: 680px; margin-top: 16px; }
+    .section-head { margin-bottom: 44px; }
+    .center { text-align: center; }
+    .center .lead { margin-left: auto; margin-right: auto; }
+
+    /* Buttons: big, high-contrast targets for older users */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      min-height: 58px; padding: 14px 28px; border-radius: 999px; border: 2px solid transparent;
+      font: 600 19px/1.2 Inter, sans-serif; text-decoration: none; cursor: pointer; white-space: nowrap;
+      transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+    }
+    .btn:focus-visible, a:focus-visible, button:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
+    .btn-primary { background: var(--navy); color: #fff; box-shadow: 0 6px 16px rgba(31,61,99,.25); }
+    .btn-primary:hover { background: var(--navy-ink); transform: translateY(-1px); }
+    .btn-ghost { background: transparent; color: var(--navy); border-color: var(--navy); }
+    .btn-ghost:hover { background: var(--blue-soft); }
+    .btn svg { width: 24px; height: 24px; flex: none; }
+
+    /* Nav */
+    .nav { position: sticky; top: 0; z-index: 50; background: rgba(250,250,247,.92); backdrop-filter: saturate(1.2) blur(8px); border-bottom: 1px solid var(--line); }
+    .nav .wrap { display: flex; align-items: center; gap: 24px; height: 72px; }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .brand img { width: 44px; height: 48px; object-fit: contain; mix-blend-mode: multiply; }
+    .brand span { font: 700 26px/1 Fredoka, sans-serif; color: var(--navy); }
+    .nav-links { display: flex; gap: 26px; margin-left: auto; }
+    .nav-links a { font-size: 17px; font-weight: 500; color: var(--ink); text-decoration: none; }
+    .nav-links a:hover { color: var(--blue); text-decoration: underline; text-underline-offset: 4px; }
+    .nav .btn { min-height: 48px; padding: 10px 20px; font-size: 17px; }
+    @media (max-width: 920px) { .nav-links { display: none; } .nav .btn { margin-left: auto; } }
+    @media (max-width: 420px) { .nav .wrap { gap: 12px; } .brand img { width: 36px; height: 40px; } .brand span { font-size: 20px; } .nav .btn { padding: 10px 14px; font-size: 16px; } .nav .btn svg { display: none; } }
+
+    /* Hero */
+    .hero { padding: 56px 0 72px; }
+    .hero .wrap { display: grid; grid-template-columns: 1.15fr .85fr; gap: 56px; align-items: center; }
+    .hero-logo { width: 100%; max-width: 620px; mix-blend-mode: multiply; margin: 0 0 8px -12px; }
+    .hero h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .hero .lead { font-size: 22px; color: var(--ink); }
+    .hero-cta { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 30px; }
+    .hero-note { margin-top: 18px; font-size: 16px; color: var(--muted); }
+    .hero-note strong { color: var(--green); }
+    @media (max-width: 920px) { .hero .wrap { grid-template-columns: 1fr; gap: 40px; } .hero-logo { margin-left: -6px; } }
+
+    /* Phone + demo */
+    .phone {
+      position: relative; width: 100%; max-width: 340px; aspect-ratio: 9 / 18.5; margin: 0 auto;
+      background: #10161e; border-radius: 44px; padding: 12px; box-shadow: 0 30px 60px rgba(23,48,79,.25), inset 0 0 0 2px #2a3442;
+    }
+    .screen { position: relative; height: 100%; border-radius: 34px; overflow: hidden; color: #fff; }
+    .short-bg { position: absolute; inset: 0; transition: background .5s ease; }
+    .short-person { position: absolute; left: 50%; top: 52%; transform: translate(-50%,-50%); font-size: 120px; line-height: 1; filter: drop-shadow(0 10px 20px rgba(0,0,0,.3)); }
+    .short-top { position: absolute; top: 14px; left: 0; right: 0; text-align: center; font: 600 13px/1 Inter, sans-serif; opacity: .85; }
+    .short-caption {
+      position: absolute; left: 12px; right: 58px; bottom: 74px; text-align: left;
+      font: 700 17px/1.3 Inter, sans-serif; text-shadow: 0 2px 6px rgba(0,0,0,.6);
+    }
+    .short-caption mark { background: rgba(0,0,0,.55); color: #fff; padding: 2px 6px; border-radius: 6px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+    .short-meta { position: absolute; left: 14px; bottom: 18px; right: 60px; font-size: 13px; line-height: 1.35; }
+    .short-meta b { display: block; font-size: 14px; }
+    .short-side { position: absolute; right: 12px; bottom: 22px; display: grid; gap: 14px; font-size: 22px; text-align: center; }
+    .short-side small { display: block; font-size: 10px; font-weight: 600; }
+
+    /* The Gran of Salt panel (mirrors the real extension's panel) */
+    .gos-panel {
+      position: absolute; top: 34px; left: 10px; right: 10px; z-index: 2;
+      background: #fff; color: #111; border: 3px solid #999; border-radius: 14px;
+      padding: 10px 12px; font: 15px/1.4 Inter, system-ui, sans-serif; box-shadow: 0 10px 28px rgba(0,0,0,.35);
+      transform-origin: top left; animation: pop .35s ease;
+    }
+    @keyframes pop { from { opacity: 0; transform: scale(.92) translateY(-6px); } to { opacity: 1; transform: none; } }
+    .gos-panel.good { border-color: #1e8e3e; } .gos-panel.warn { border-color: #e37400; } .gos-panel.bad { border-color: #d93025; }
+    .gos-head { display: flex; gap: 10px; align-items: flex-start; }
+    .gos-icon { font-size: 26px; line-height: 1; }
+    .gos-title { font-weight: 700; font-size: 17px; }
+    .good .gos-title { color: #137333; } .warn .gos-title { color: #b06000; } .bad .gos-title { color: #c5221f; }
+    .gos-headline { font-size: 14px; color: #333; }
+    .gos-toggle { margin-left: auto; font-size: 13px; color: #1a73e8; background: none; border: 0; cursor: pointer; padding: 2px 0; white-space: nowrap; font-weight: 600; }
+    .gos-body { margin-top: 8px; padding-top: 8px; border-top: 1px solid #e3e3e3; font-size: 13.5px; }
+    .gos-claim { background: #f6f6f6; border-radius: 10px; padding: 8px; }
+    .gos-claim i { display: block; margin: 2px 0 4px; }
+    .gos-claim a { color: #1a73e8; }
+    .gos-note { font-size: 11.5px; color: #666; margin-top: 6px; }
+    .spinner { width: 22px; height: 22px; border: 4px solid #ddd; border-top-color: #1a73e8; border-radius: 50%; animation: spin 1s linear infinite; flex: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .demo-grid { display: grid; grid-template-columns: 1fr 380px; gap: 56px; align-items: center; }
+    @media (max-width: 920px) { .demo-grid { grid-template-columns: 1fr; } }
+    .tabs { display: grid; gap: 14px; margin-top: 8px; }
+    .tab {
+      display: flex; gap: 16px; align-items: center; width: 100%; text-align: left; cursor: pointer;
+      background: var(--card); border: 2px solid var(--line); border-radius: var(--radius); padding: 18px 20px;
+      font: inherit; color: var(--ink); transition: border-color .15s, box-shadow .15s;
+    }
+    .tab:hover { border-color: var(--blue); }
+    .tab[aria-selected="true"] { box-shadow: var(--shadow); }
+    .tab[data-tone="good"][aria-selected="true"] { border-color: #1e8e3e; background: var(--green-soft); }
+    .tab[data-tone="warn"][aria-selected="true"] { border-color: #e37400; background: var(--orange-soft); }
+    .tab[data-tone="bad"][aria-selected="true"] { border-color: #d93025; background: var(--red-soft); }
+    .tab-emoji { font-size: 34px; line-height: 1; }
+    .tab b { display: block; font-size: 20px; color: var(--navy); }
+    .tab span { font-size: 16px; color: var(--muted); }
+    .demo-hint { margin-top: 20px; font-size: 16px; color: var(--muted); }
+    .video-slot { margin-top: 28px; }
+    .video-slot iframe { width: 100%; aspect-ratio: 16/9; border: 0; border-radius: var(--radius); }
+
+    /* Cards */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
+    @media (max-width: 920px) { .grid-3, .grid-4 { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 640px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; box-shadow: var(--shadow); border-top: 6px solid var(--accent, var(--navy)); }
+    .card h3 { margin: 16px 0 8px; }
+    .card p { color: var(--muted); font-size: 18px; }
+    .icon-dot { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft, var(--blue-soft)); color: var(--accent, var(--navy)); }
+    .icon-dot svg { width: 28px; height: 28px; }
+    .t-navy { --accent: var(--navy); --accent-soft: var(--blue-soft); }
+    .t-blue { --accent: var(--blue); --accent-soft: var(--blue-soft); }
+    .t-orange { --accent: var(--orange); --accent-soft: var(--orange-soft); }
+    .t-green { --accent: var(--green); --accent-soft: var(--green-soft); }
+    .t-red { --accent: var(--red); --accent-soft: var(--red-soft); }
+
+    /* Mission / problem */
+    .mission { background: var(--navy); color: #fff; }
+    .mission h2, .mission h3 { color: #fff; }
+    .mission .eyebrow { color: #f2b98c; }
+    .mission .lead { color: #d6e1ec; }
+    .mission-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: start; }
+    @media (max-width: 920px) { .mission-grid { grid-template-columns: 1fr; gap: 36px; } }
+    .problem-list { display: grid; gap: 18px; }
+    .problem { display: flex; gap: 16px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.15); border-radius: var(--radius); padding: 20px 22px; }
+    .problem .icon-dot { background: rgba(242,185,140,.18); color: #f2b98c; flex: none; }
+    .problem p { color: #e8eef5; font-size: 18px; }
+    .pit-badge { display: inline-flex; gap: 8px; align-items: center; margin-top: 28px; padding: 10px 16px; border-radius: 999px; background: rgba(255,255,255,.1); font-size: 16px; font-weight: 600; }
+
+    /* Steps */
+    .steps { counter-reset: step; display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
+    @media (max-width: 920px) { .steps { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 640px) { .steps { grid-template-columns: 1fr; } }
+    .step { position: relative; padding: 28px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+    .step::before { counter-increment: step; content: counter(step); display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--navy); color: #fff; font: 700 22px/1 Fredoka, sans-serif; margin-bottom: 16px; }
+    .step h3 { font-size: 22px; margin-bottom: 8px; }
+    .step p { color: var(--muted); font-size: 17px; }
+
+    /* Comparison */
+    .compare { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+    .compare th, .compare td { padding: 18px 20px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); font-size: 17px; }
+    .compare thead th { background: var(--blue-soft); color: var(--navy); font: 600 16px/1.3 Inter, sans-serif; text-transform: uppercase; letter-spacing: .05em; }
+    .compare tbody th { font-weight: 700; color: var(--navy); width: 22%; }
+    .compare tr:last-child th, .compare tr:last-child td { border-bottom: 0; }
+    .compare .us { background: var(--green-soft); }
+    .compare .us th { color: var(--green); }
+    .compare .gap { color: var(--red); font-weight: 500; }
+    .table-scroll { overflow-x: auto; border-radius: var(--radius); }
+    @media (max-width: 640px) {
+      .compare thead { display: none; }
+      .compare, .compare tbody, .compare tr, .compare th, .compare td { display: block; width: 100%; }
+      .compare tr { border-bottom: 1px solid var(--line); padding: 8px 0; }
+      .compare th, .compare td { border: 0; padding: 6px 18px; }
+      .compare td::before { content: attr(data-label); display: block; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+    }
+
+    /* Pricing */
+    .price-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; align-items: stretch; }
+    @media (max-width: 920px) { .price-grid { grid-template-columns: 1fr; max-width: 520px; margin: 0 auto; } }
+    .price { display: flex; flex-direction: column; background: var(--card); border: 2px solid var(--line); border-radius: 22px; padding: 32px 28px; position: relative; }
+    .price.featured { border-color: var(--navy); box-shadow: 0 16px 40px rgba(31,61,99,.15); }
+    .price .tag { position: absolute; top: -15px; left: 28px; background: var(--orange); color: #fff; font-size: 14px; font-weight: 700; padding: 5px 12px; border-radius: 999px; }
+    .price h3 { font-size: 28px; }
+    .price .amount { font: 600 40px/1 Fredoka, sans-serif; color: var(--navy); margin: 14px 0 4px; }
+    .price .amount small { font: 500 17px/1 Inter, sans-serif; color: var(--muted); }
+    .price .who { color: var(--muted); font-size: 17px; min-height: 54px; }
+    .price ul { list-style: none; padding: 0; margin: 22px 0 28px; display: grid; gap: 12px; flex: 1; }
+    .price li { display: flex; gap: 10px; font-size: 17px; }
+    .price li::before { content: "✓"; color: var(--green); font-weight: 800; flex: none; }
+    .price .btn { width: 100%; }
+    .revenue { margin-top: 36px; display: flex; flex-wrap: wrap; gap: 14px 32px; justify-content: center; color: var(--muted); font-size: 17px; }
+    .revenue b { color: var(--navy); }
+
+    /* Roadmap */
+    .roadmap { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+    @media (max-width: 920px) { .roadmap { grid-template-columns: 1fr; } }
+    .stage { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; }
+    .stage .when { font-size: 15px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--blue); }
+    .stage h3 { margin: 8px 0 14px; }
+    .stage ul { margin: 0; padding-left: 22px; color: var(--muted); font-size: 17px; display: grid; gap: 8px; }
+    .stage.now { border: 2px solid var(--green); }
+    .stage.now .when { color: var(--green); }
+    .platforms { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; justify-content: center; }
+    .chip { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-size: 17px; font-weight: 600; color: var(--navy); }
+    .chip.live { background: var(--green-soft); border-color: #b9d9b4; color: var(--green); }
+    .chip small { font-weight: 500; color: var(--muted); }
+
+    /* Install */
+    .install { background: var(--blue-soft); }
+    .install-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+    @media (max-width: 920px) { .install-grid { grid-template-columns: 1fr; } }
+    .install-steps { margin: 24px 0 0; padding: 0; list-style: none; counter-reset: is; display: grid; gap: 14px; }
+    .install-steps li { counter-increment: is; display: flex; gap: 14px; background: var(--card); border-radius: 14px; padding: 16px 18px; font-size: 18px; }
+    .install-steps li::before { content: counter(is); flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--navy); color: #fff; display: grid; place-items: center; font: 700 18px/1 Fredoka, sans-serif; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .9em; background: #fff; border: 1px solid var(--line); padding: 1px 6px; border-radius: 6px; }
+    .callout { background: var(--card); border-radius: var(--radius); padding: 28px; box-shadow: var(--shadow); }
+    .callout h3 { margin-bottom: 10px; }
+    .callout p { color: var(--muted); font-size: 18px; }
+    .callout .btn { margin-top: 20px; }
+
+    /* Feedback */
+    .feedback-box { display: grid; grid-template-columns: auto 1fr auto; gap: 28px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 36px; box-shadow: var(--shadow); }
+    .feedback-box img { width: 110px; mix-blend-mode: multiply; }
+    .feedback-box p { color: var(--muted); margin-top: 8px; }
+    @media (max-width: 760px) { .feedback-box { grid-template-columns: 1fr; text-align: center; } .feedback-box img { margin: 0 auto; } }
+
+    /* Team */
+    .member { text-align: center; }
+    .avatar { width: 92px; height: 92px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font: 600 32px/1 Fredoka, sans-serif; }
+    .member h3 { font-size: 22px; margin: 14px 0 2px; }
+    .member .role { font-weight: 600; color: var(--accent); font-size: 16px; }
+    .member p { font-size: 16px; margin-top: 8px; }
+    .contact-row { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin-top: 44px; }
+    .advisors { margin-top: 28px; text-align: center; color: var(--muted); font-size: 17px; }
+
+    /* Footer */
+    footer { background: var(--navy-ink); color: #c9d6e3; padding: 48px 0; font-size: 16px; }
+    footer .wrap { display: flex; flex-wrap: wrap; gap: 24px; justify-content: space-between; align-items: center; }
+    footer a { color: #fff; }
+    footer .brand span { color: #fff; font-size: 22px; }
+    .disclaimer { max-width: 560px; }
+  </style>
+</head>
+<body>
+
+<!-- Inline icon set (Material Symbols style, matching the deck) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-chrome" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8h9M8.5 14l-4.6-7.9M15.5 14l-4.6 8" stroke="currentColor" stroke-width="2" fill="none"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path fill="currentColor" d="M11 21h-1l1-7H7.5c-.6 0-.6-.3-.4-.7L13 3h1l-1 7h3.5c.5 0 .6.3.4.7L11 21z"/></symbol>
+    <symbol id="i-verified" viewBox="0 0 24 24"><path fill="currentColor" d="m23 12-2.4-2.8.3-3.7-3.6-.8-1.9-3.2L12 3 8.6 1.5 6.7 4.7l-3.6.8.3 3.7L1 12l2.4 2.8-.3 3.7 3.6.8 1.9 3.2L12 21l3.4 1.5 1.9-3.2 3.6-.8-.3-3.7L23 12zm-12.9 4.7-3.8-3.8 1.5-1.5 2.3 2.3 5.8-5.8 1.5 1.5-7.3 7.3z"/></symbol>
+    <symbol id="i-access" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm9 7h-6v13h-2v-6h-2v6H9V9H3V7h18v2z"/></symbol>
+    <symbol id="i-family" viewBox="0 0 24 24"><path fill="currentColor" d="M16 4a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm4 18v-6h2.5l-2.5-7.6A2 2 0 0 0 18.1 7h-.2a2 2 0 0 0-1.9 1.4l-.9 2.6A3 3 0 0 1 17 13.5V22h3zM12.5 11.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM5.5 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm2 16v-7H9V9a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v6h1.5v7h4zm6.5 0v-4h1v-4a1.5 1.5 0 0 0-1.5-1.5h-2A1.5 1.5 0 0 0 10 14v4h1v4h3z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path fill="currentColor" d="M12 1 3 5v6c0 5.6 3.8 10.7 9 12 5.2-1.3 9-6.4 9-12V5l-9-4zm-2 16-4-4 1.4-1.4L10 14.2l6.6-6.6L18 9l-8 8z"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path fill="currentColor" d="M4 2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2zm3 7v2h2V9H7zm4 0v2h2V9h-2zm4 0v2h2V9h-2z"/></symbol>
+    <symbol id="i-warning" viewBox="0 0 24 24"><path fill="currentColor" d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></symbol>
+    <symbol id="i-searchoff" viewBox="0 0 24 24"><path fill="currentColor" d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 9.5 16a6.5 6.5 0 0 0 4.2-1.6l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14zM7.4 6.7 9.5 8.8l2.1-2.1.7.7-2.1 2.1 2.1 2.1-.7.7-2.1-2.1-2.1 2.1-.7-.7 2.1-2.1-2.1-2.1.7-.7z"/></symbol>
+    <symbol id="i-gppbad" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2 4 5v6.1c0 5 3.4 9.8 8 10.9 4.6-1.1 8-5.8 8-10.9V5l-8-3zm3.5 12.1-1.4 1.4-2.1-2.1-2.1 2.1-1.4-1.4 2.1-2.1-2.1-2.1 1.4-1.4 2.1 2.1 2.1-2.1 1.4 1.4-2.1 2.1 2.1 2.1z"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><path fill="currentColor" d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/></symbol>
+    <symbol id="i-insta" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor"/></symbol>
+    <symbol id="i-tiktok" viewBox="0 0 24 24"><path fill="currentColor" d="M16.6 5.8A4.3 4.3 0 0 1 15.5 3h-3.1v12.4a2.6 2.6 0 1 1-2.6-2.6c.3 0 .5 0 .8.1V9.7a5.7 5.7 0 1 0 4.9 5.7V9.1a7.3 7.3 0 0 0 4.3 1.4V7.4a4.3 4.3 0 0 1-3.2-1.6z"/></symbol>
+    <symbol id="i-linkedin" viewBox="0 0 24 24"><path fill="currentColor" d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.75h4V21H3V9.75zm6.5 0h3.8v1.6h.1c.5-1 1.8-2 3.8-2 4 0 4.8 2.6 4.8 6V21h-4v-5c0-1.2 0-2.8-1.7-2.8s-2 1.3-2 2.7V21h-4V9.75z"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" d="M12 1.5a10.5 10.5 0 0 0-3.3 20.5c.5.1.7-.2.7-.5v-1.8c-2.9.6-3.5-1.4-3.5-1.4-.5-1.2-1.2-1.5-1.2-1.5-1-.7.1-.7.1-.7 1 .1 1.6 1.1 1.6 1.1.9 1.6 2.5 1.2 3.1.9.1-.7.4-1.2.7-1.4-2.3-.3-4.8-1.2-4.8-5.2 0-1.1.4-2.1 1.1-2.8-.1-.3-.5-1.3.1-2.8 0 0 .9-.3 2.9 1.1a10 10 0 0 1 5.3 0c2-1.4 2.9-1.1 2.9-1.1.6 1.5.2 2.5.1 2.8.7.7 1.1 1.7 1.1 2.8 0 4-2.5 4.9-4.8 5.2.4.3.7 1 .7 1.9v2.9c0 .3.2.6.7.5A10.5 10.5 0 0 0 12 1.5z"/></symbol>
+    <symbol id="i-form" viewBox="0 0 24 24"><path fill="currentColor" d="M19 3h-4.2A3 3 0 0 0 12 1a3 3 0 0 0-2.8 2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-7 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm-2 14-4-4 1.4-1.4L10 14.2l6.6-6.6L18 9l-8 8z"/></symbol>
+  </defs>
+</svg>
+
+<!-- ===================================================================
+     EDIT THESE LINKS in the SITE_CONFIG block near the bottom of this file.
+     =================================================================== -->
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Gran of Salt home">
+      <img src="assets/mascot.png" alt="" width="44" height="48">
+      <span>Gran of Salt</span>
+    </a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="#demo">See it work</a>
+      <a href="#features">Features</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#roadmap">What's next</a>
+      <a href="#about">About us</a>
+    </nav>
+    <a class="btn btn-primary js-add-to-chrome" href="#install">
+      <svg aria-hidden="true"><use href="#i-chrome"/></svg>Add to Chrome
+    </a>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <h1>Gran of Salt: Finding misinformation, so you don't have to</h1>
+        <img class="hero-logo" src="assets/logo.jpg" alt="Gran of Salt logo: a phone wearing red glasses, with the tagline 'Finding misinformation, so you don't have to'" width="1400" height="560">
+        <p class="lead">A friendly fact-checker that watches YouTube Shorts with you. When a video says something false or misleading, Gran of Salt tells you right away, in plain language, right on the video.</p>
+        <div class="hero-cta">
+          <a class="btn btn-primary js-add-to-chrome" href="#install"><svg aria-hidden="true"><use href="#i-chrome"/></svg>Add to Chrome, it's free</a>
+          <a class="btn btn-ghost" href="#demo">See how it works</a>
+        </div>
+        <p class="hero-note"><strong>✓ Free to start</strong> &nbsp;·&nbsp; No account needed &nbsp;·&nbsp; Big, easy-to-read answers</p>
+      </div>
+      <div class="phone" aria-hidden="true">
+        <div class="screen" id="hero-screen"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DEMO -->
+  <section id="demo" style="padding-top: 40px;">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">Try it yourself</span>
+        <h2>See what you'll see</h2>
+        <p class="lead">Pick a Short below. Gran of Salt listens to what's said, checks it, and shows a colored box at the top. Green means it checks out. Orange or red means be careful, and the box opens on its own to explain why.</p>
+      </div>
+      <div class="demo-grid">
+        <div>
+          <div class="tabs" role="tablist" aria-label="Example Shorts">
+            <button class="tab" role="tab" data-demo="good" data-tone="good" aria-selected="true" aria-controls="demo-screen">
+              <span class="tab-emoji" aria-hidden="true">✅</span>
+              <span><b>A true Short</b><span>A travel video about the Great Wall of China</span></span>
+            </button>
+            <button class="tab" role="tab" data-demo="warn" data-tone="warn" aria-selected="false" aria-controls="demo-screen">
+              <span class="tab-emoji" aria-hidden="true">⚠️</span>
+              <span><b>A misleading Short</b><span>A health tip that leaves out the full story</span></span>
+            </button>
+            <button class="tab" role="tab" data-demo="bad" data-tone="bad" aria-selected="false" aria-controls="demo-screen">
+              <span class="tab-emoji" aria-hidden="true">❌</span>
+              <span><b>A false Short</b><span>A "miracle cure" that isn't real</span></span>
+            </button>
+          </div>
+          <p class="demo-hint">These are examples made for this page. In real life, Gran of Salt works the same way on any YouTube Short with spoken words.</p>
+          <!-- Optional: paste a YouTube embed of your demo video here, e.g.
+          <div class="video-slot"><iframe src="https://www.youtube.com/embed/VIDEO_ID" title="Gran of Salt demo video" allowfullscreen></iframe></div>
+          -->
+        </div>
+        <div class="phone">
+          <div class="screen" id="demo-screen" role="tabpanel" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MISSION / PIT -->
+  <section class="mission" id="mission">
+    <div class="wrap mission-grid">
+      <div>
+        <span class="eyebrow">Why we built this</span>
+        <h2>Protecting older viewers from misinformation</h2>
+        <p class="lead">Short videos move fast, sound confident, and are often made by AI. Fake cures, scams and made-up "news" spread quickly, and older adults are often the target. Most fact-checking tools expect you to spot the problem yourself and go look it up. We think the check should come to you.</p>
+        <p class="lead">Gran of Salt is a public interest technology project. Our goal is simple: help older adults enjoy the internet safely, without needing to be tech experts.</p>
+        <span class="pit-badge"><svg width="20" height="20" aria-hidden="true"><use href="#i-shield"/></svg>Public Interest Technology</span>
+      </div>
+      <div class="problem-list">
+        <div class="problem">
+          <div class="icon-dot"><svg aria-hidden="true"><use href="#i-warning"/></svg></div>
+          <div><h3>Easy targets</h3><p>Older adults are especially vulnerable to misinformation and AI-generated content.</p></div>
+        </div>
+        <div class="problem">
+          <div class="icon-dot"><svg aria-hidden="true"><use href="#i-searchoff"/></svg></div>
+          <div><h3>Tools that wait to be asked</h3><p>Existing fact-checkers make you notice something is suspicious and search for it yourself.</p></div>
+        </div>
+        <div class="problem">
+          <div class="icon-dot"><svg aria-hidden="true"><use href="#i-gppbad"/></svg></div>
+          <div><h3>Real harm</h3><p>Scams and false health claims can cost people money, and sometimes their health.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section id="how">
+    <div class="wrap">
+      <div class="section-head center">
+        <span class="eyebrow">How it works</span>
+        <h2>You watch. Gran of Salt checks.</h2>
+        <p class="lead">There's nothing to click and nothing to search. It works quietly in the background.</p>
+      </div>
+      <div class="steps">
+        <div class="step"><h3>Watch a Short</h3><p>Open YouTube Shorts like you normally do. Gran of Salt starts after you've watched for 2 seconds.</p></div>
+        <div class="step"><h3>It listens</h3><p>It reads the video's captions, the words being said, and picks out the facts the video claims.</p></div>
+        <div class="step"><h3>It checks</h3><p>Each claim is compared with trusted sources like Wikipedia using Google's Gemini AI.</p></div>
+        <div class="step"><h3>You get a clear answer</h3><p>A big ✅, ⚠️ or ❌ box appears with a short, plain-language explanation and links to the sources.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section id="features" style="padding-top: 0;">
+    <div class="wrap">
+      <div class="section-head center">
+        <span class="eyebrow">Features</span>
+        <h2>Made for people, not tech experts</h2>
+      </div>
+      <div class="grid-3">
+        <div class="card t-navy">
+          <div class="icon-dot"><svg aria-hidden="true"><use href="#i-bolt"/></svg></div>
+          <h3>Real-time fact-checking</h3>
+          <p>Every Short is checked automatically while you watch. You never have to stop and ask.</p>
+        </div>
+        <div class="card t-blue">
+          <div class="icon-dot"><svg aria-hidden="true"><use href="#i-verified"/></svg></div>
+          <h3>Simple explanations</h3>
+          <p>No jargon. Just "true", "misleading" or "false", with one or two sentences on why and where the facts come from.</p>
+        </div>
+        <div class="card t-orange">
+          <div class="icon-dot"><svg aria-hidden="true"><use href="#i-access"/></svg></div>
+          <h3>Senior-friendly design</h3>
+          <p>Large text, big icons and clear colors. Warnings open on their own so nothing important gets missed.</p>
+        </div>
+        <div class="card t-green">
+          <div class="icon-dot"><svg aria-hidden="true"><use href="#i-family"/></svg></div>
+          <h3>Family support</h3>
+          <p>Set it up once for a parent or grandparent and it keeps working. Family plans are on the way.</p>
+        </div>
+        <div class="card t-red">
+          <div class="icon-dot"><svg aria-hidden="true"><use href="#i-shield"/></svg></div>
+          <h3>No tracking</h3>
+          <p>No account and no profile. We don't collect or track information about you.</p>
+        </div>
+        <div class="card t-navy">
+          <div class="icon-dot"><svg aria-hidden="true"><use href="#i-chat"/></svg></div>
+          <h3>Honest about limits</h3>
+          <p>If something can't be confirmed, it says so. Every answer links to its sources so you can see for yourself.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DIFFERENCE -->
+  <section id="different" style="padding-top: 0;">
+    <div class="wrap">
+      <div class="section-head center">
+        <span class="eyebrow">What makes us different</span>
+        <h2>The answer comes to you</h2>
+        <p class="lead">Other tools are useful, but they all wait for you to notice a problem and go looking. Gran of Salt checks every Short and answers right on the video.</p>
+      </div>
+      <div class="table-scroll">
+        <table class="compare">
+          <thead>
+            <tr><th scope="col">Tool</th><th scope="col">What it does well</th><th scope="col">What's missing</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Community Notes</th><td data-label="What it does well">Adds context to posts</td><td data-label="What's missing" class="gap">Doesn't check every post</td></tr>
+            <tr><th scope="row">ChatGPT</th><td data-label="What it does well">Answers questions</td><td data-label="What's missing" class="gap">You have to ask it yourself</td></tr>
+            <tr><th scope="row">Scam detectors</th><td data-label="What it does well">Spots money-related scams</td><td data-label="What's missing" class="gap">Doesn't check other facts</td></tr>
+            <tr><th scope="row">Snopes</th><td data-label="What it does well">Well-known fact-checking website</td><td data-label="What's missing" class="gap">You have to search for the claim</td></tr>
+            <tr class="us"><th scope="row">🧂 Gran of Salt</th><td data-label="What it does well">Checks every Short automatically and explains it in plain language, right on the video</td><td data-label="What's missing">Nothing to search, nothing to ask</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRICING -->
+  <section id="pricing" style="background: #f3f2ec;">
+    <div class="wrap">
+      <div class="section-head center">
+        <span class="eyebrow">Pricing</span>
+        <h2>Free to start. Paid plans keep it running.</h2>
+        <p class="lead">The free version will always be available. Premium and family plans pay for the AI and servers, so Gran of Salt can keep protecting people.</p>
+      </div>
+      <!-- EDIT: replace "Coming soon" with real prices when you set them -->
+      <div class="price-grid">
+        <div class="price">
+          <h3>Free</h3>
+          <div class="amount">$0</div>
+          <p class="who">For anyone who wants to try it out.</p>
+          <ul>
+            <li>A limited number of fact-checks each day</li>
+            <li>Plain-language answers with sources</li>
+            <li>Works on YouTube Shorts in Chrome</li>
+          </ul>
+          <a class="btn btn-ghost js-add-to-chrome" href="#install">Add to Chrome</a>
+        </div>
+        <div class="price featured">
+          <span class="tag">Most popular</span>
+          <h3>Premium</h3>
+          <div class="amount">Coming soon</div>
+          <p class="who">For people who watch a lot of Shorts.</p>
+          <ul>
+            <li>Unlimited fact-checks</li>
+            <li>Proactive scam alerts</li>
+            <li>Priority checking when it's busy</li>
+            <li>Everything in Free</li>
+          </ul>
+          <a class="btn btn-primary js-feedback-link" href="#feedback">Join the waitlist</a>
+        </div>
+        <div class="price">
+          <h3>Family</h3>
+          <div class="amount">Coming soon</div>
+          <p class="who">For keeping parents and grandparents safe.</p>
+          <ul>
+            <li>Premium for several family members</li>
+            <li>Set it up for a loved one</li>
+            <li>Scam alerts for the whole family</li>
+            <li>Everything in Premium</li>
+          </ul>
+          <a class="btn btn-ghost js-feedback-link" href="#feedback">Join the waitlist</a>
+        </div>
+      </div>
+      <div class="revenue">
+        <span>How we stay running:</span>
+        <span><b>Premium subscriptions</b> for individuals and families</span>
+        <span><b>Sponsorships</b> from senior living communities</span>
+        <span><b>Light advertising</b> on the free plan</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROADMAP -->
+  <section id="roadmap">
+    <div class="wrap">
+      <div class="section-head center">
+        <span class="eyebrow">What's next</span>
+        <h2>Coming to phones and more apps</h2>
+        <p class="lead">Most older adults watch Shorts and Reels on their phones, and a lot of misinformation spreads through Facebook and WhatsApp. That's where we're headed.</p>
+      </div>
+      <div class="roadmap">
+        <div class="stage now">
+          <span class="when">Now – Jan 2027</span>
+          <h3>Prove it works</h3>
+          <ul>
+            <li>Chrome extension for YouTube Shorts (available now)</li>
+            <li>Testing with older adults and their families</li>
+            <li>Chrome Web Store listing for one-click install</li>
+          </ul>
+        </div>
+        <div class="stage">
+          <span class="when">Feb – Mar 2027</span>
+          <h3>Reach more people</h3>
+          <ul>
+            <li>Pilot programs with libraries and senior centers</li>
+            <li>Instagram Reels and TikTok support</li>
+            <li>Premium and family plans launch</li>
+          </ul>
+        </div>
+        <div class="stage">
+          <span class="when">Apr 2027 onward</span>
+          <h3>Everywhere you watch</h3>
+          <ul>
+            <li>Mobile app for iPhone and Android</li>
+            <li>Facebook videos and Reels</li>
+            <li>Checking videos and links forwarded on WhatsApp</li>
+          </ul>
+        </div>
+      </div>
+      <div class="platforms" aria-label="Platforms">
+        <span class="chip live">✓ YouTube Shorts <small>on computer, now</small></span>
+        <span class="chip">Instagram Reels <small>planned</small></span>
+        <span class="chip">TikTok <small>planned</small></span>
+        <span class="chip">Facebook <small>planned</small></span>
+        <span class="chip">WhatsApp <small>planned</small></span>
+        <span class="chip">iPhone &amp; Android <small>planned</small></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- INSTALL / CTA -->
+  <section id="install" class="install">
+    <div class="wrap install-grid">
+      <div>
+        <span class="eyebrow">Get started</span>
+        <h2>Add Gran of Salt to Chrome</h2>
+        <p class="lead" id="install-status">One-click install from the Chrome Web Store is coming soon. Sign up below and we'll send it to you as soon as it's ready, or ask a tech-savvy family member to set up the early version today.</p>
+        <div class="hero-cta">
+          <a class="btn btn-primary js-store-or-feedback" href="#feedback"><svg aria-hidden="true"><use href="#i-chrome"/></svg><span>Get early access</span></a>
+        </div>
+      </div>
+      <div class="callout">
+        <h3>Setting it up for someone? Early version steps</h3>
+        <p>Takes about 3 minutes on a computer with Google Chrome.</p>
+        <ol class="install-steps">
+          <li><span>Download the Gran of Salt folder (ask us for the ready-to-use copy, or get the code from <a class="js-github-link" href="#">GitHub</a>) and unzip it somewhere permanent, like Documents.</span></li>
+          <li><span>In Chrome, type <code>chrome://extensions</code> in the address bar and press Enter.</span></li>
+          <li><span>Turn on <b>Developer mode</b> (top-right switch), then click <b>Load unpacked</b> and pick the folder.</span></li>
+          <li><span>Open any YouTube Short. After 2 seconds, the Gran of Salt box appears.</span></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEEDBACK -->
+  <section id="feedback">
+    <div class="wrap">
+      <div class="feedback-box">
+        <img src="assets/mascot.png" alt="" width="110" height="120">
+        <div>
+          <h2 style="font-size: clamp(28px, 3.4vw, 38px);">Tell us what you think</h2>
+          <p>Tried Gran of Salt, or want early access to Premium? Our 2-minute form helps us make it better for you and your family.</p>
+        </div>
+        <a class="btn btn-primary js-feedback-link" href="#" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-form"/></svg>Share feedback</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABOUT / TEAM -->
+  <section id="about" style="padding-top: 0;">
+    <div class="wrap">
+      <div class="section-head center">
+        <span class="eyebrow">About us</span>
+        <h2>The team behind Gran of Salt</h2>
+        <p class="lead">We're a small team building simple, trustworthy tools that help older adults spot misinformation online.</p>
+      </div>
+      <!-- EDIT: put each person's real name, initials and a line about them -->
+      <div class="grid-4">
+        <div class="card member t-blue">
+          <div class="avatar">AB</div>
+          <h3>Team Member</h3>
+          <div class="role">AI/ML Lead</div>
+          <p>Detects misleading claims and verifies sources.</p>
+        </div>
+        <div class="card member t-navy">
+          <div class="avatar">CD</div>
+          <h3>Team Member</h3>
+          <div class="role">Software Lead</div>
+          <p>Builds the Chrome extension and social media integrations.</p>
+        </div>
+        <div class="card member t-orange">
+          <div class="avatar">EF</div>
+          <h3>Team Member</h3>
+          <div class="role">Product Lead</div>
+          <p>Designs and tests senior-friendly interfaces.</p>
+        </div>
+        <div class="card member t-green">
+          <div class="avatar">GH</div>
+          <h3>Team Member</h3>
+          <div class="role">Business Lead</div>
+          <p>Finds customers and partners with senior communities.</p>
+        </div>
+      </div>
+      <p class="advisors">Planned advisors: a gerontologist, an AI &amp; misinformation expert, and an AgeTech entrepreneur.</p>
+      <div class="contact-row">
+        <a class="btn btn-primary js-email-link" href="#"><svg aria-hidden="true"><use href="#i-mail"/></svg><span class="js-email-text">Email us</span></a>
+        <a class="btn btn-ghost js-social" data-social="instagram" href="#" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-insta"/></svg>Instagram</a>
+        <a class="btn btn-ghost js-social" data-social="tiktok" href="#" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-tiktok"/></svg>TikTok</a>
+        <a class="btn btn-ghost js-social" data-social="linkedin" href="#" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-linkedin"/></svg>LinkedIn</a>
+        <a class="btn btn-ghost js-github-link" href="#" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-github"/></svg>GitHub</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#top"><span>🧂 Gran of Salt</span></a>
+    <p class="disclaimer">AI can make mistakes. Gran of Salt is a helpful second opinion, not the final word. Double-check anything important with a trusted source. Captions of the Shorts you watch are sent to Google Gemini and Wikipedia to check them; nothing else is collected.</p>
+    <p>© <span id="year">2026</span> Gran of Salt</p>
+  </div>
+</footer>
+
+<script>
+  /* =====================================================================
+     SITE_CONFIG: edit these values. Leave a value as "" to hide that link.
+     ===================================================================== */
+  const SITE_CONFIG = {
+    // Google Form for feedback + waitlist (Forms > Send > link icon)
+    feedbackFormUrl: "",
+    // Chrome Web Store page once published. Until then, "Add to Chrome" goes to the install section.
+    chromeStoreUrl: "",
+    // Public GitHub repo (code only, never the ZIP with the API key)
+    githubUrl: "https://github.com/jamespineiro/shorts-fact-checker",
+    contactEmail: "",
+    socials: {
+      instagram: "",
+      tiktok: "",
+      linkedin: "",
+    },
+  };
+
+  (function applyConfig() {
+    const c = SITE_CONFIG;
+    document.getElementById("year").textContent = new Date().getFullYear();
+
+    if (c.chromeStoreUrl) {
+      document.querySelectorAll(".js-add-to-chrome, .js-store-or-feedback").forEach((a) => {
+        a.href = c.chromeStoreUrl; a.target = "_blank"; a.rel = "noopener";
+      });
+      document.querySelectorAll(".js-store-or-feedback span").forEach((s) => (s.textContent = "Add to Chrome, it's free"));
+      document.getElementById("install-status").textContent =
+        "Click the button to open the Chrome Web Store, then click \"Add to Chrome\". That's it. Next time you open a YouTube Short, Gran of Salt is ready.";
+    }
+
+    document.querySelectorAll(".js-feedback-link").forEach((a) => {
+      if (c.feedbackFormUrl) { a.href = c.feedbackFormUrl; a.target = "_blank"; a.rel = "noopener"; }
+      else if (a.closest("#feedback")) { a.style.display = "none"; }
+    });
+
+    document.querySelectorAll(".js-github-link").forEach((a) => {
+      if (c.githubUrl) a.href = c.githubUrl;
+      else if (a.classList.contains("btn")) a.style.display = "none";
+      else a.removeAttribute("href");
+    });
+
+    document.querySelectorAll(".js-email-link").forEach((a) => {
+      if (c.contactEmail) { a.href = "mailto:" + c.contactEmail; a.querySelector(".js-email-text").textContent = c.contactEmail; }
+      else a.style.display = "none";
+    });
+
+    document.querySelectorAll(".js-social").forEach((a) => {
+      const url = c.socials[a.dataset.social];
+      if (url) a.href = url; else a.style.display = "none";
+    });
+  })();
+
+  /* =====================================================================
+     Interactive demo: a mock Short with the real extension's panel design
+     ===================================================================== */
+  const DEMOS = {
+    good: {
+      bg: "linear-gradient(160deg,#6aa3d8 0%,#3e6f9e 55%,#2b4b6e 100%)",
+      person: "🧳", channel: "@WanderWithRuth", title: "Walking the Great Wall at 70!",
+      caption: "The Great Wall of China is over 13,000 miles long, if you count all its branches.",
+      tone: "good", icon: "✅", label: "Looks accurate",
+      headline: "The video's main claim matches reliable sources.",
+      claim: { v: "✅ True", text: "The Great Wall is over 13,000 miles long.",
+        why: "A 2012 survey measured all sections of the wall at about 13,171 miles (21,196 km).",
+        src: "Great Wall of China (Wikipedia)", url: "https://en.wikipedia.org/wiki/Great_Wall_of_China" },
+      open: false,
+    },
+    warn: {
+      bg: "linear-gradient(160deg,#f2c27b 0%,#d98a4e 55%,#9c5329 100%)",
+      person: "🍳", channel: "@KitchenHealthTips", title: "STOP eating eggs!!",
+      caption: "Doctors don't want you to know: eating eggs every day DOUBLES your risk of heart disease!",
+      tone: "warn", icon: "⚠️", label: "Misleading",
+      headline: "This exaggerates the science and leaves out important context.",
+      claim: { v: "⚠️ Misleading", text: "Eating eggs every day doubles your risk of heart disease.",
+        why: "Research on eggs and heart health is mixed. For most healthy people, moderate egg eating isn't strongly linked to heart disease. Ask your doctor about your own diet.",
+        src: "Eggs as food (Wikipedia)", url: "https://en.wikipedia.org/wiki/Egg_as_food" },
+      open: true,
+    },
+    bad: {
+      bg: "linear-gradient(160deg,#e98f86 0%,#b8443a 55%,#6e231d 100%)",
+      person: "🍋", channel: "@NaturalCuresDaily", title: "The cure THEY hide from you",
+      caption: "Drink a glass of lemon water every morning and you can stop taking your diabetes medicine!",
+      tone: "bad", icon: "❌", label: "False information",
+      headline: "Lemon water does not cure diabetes. Never stop medicine without your doctor.",
+      claim: { v: "❌ False", text: "Lemon water lets you stop taking diabetes medicine.",
+        why: "There is no cure for diabetes from lemon water or any drink. Stopping medicine can be dangerous.",
+        src: "Diabetes (Wikipedia)", url: "https://en.wikipedia.org/wiki/Diabetes" },
+      open: true,
+    },
+  };
+
+  const esc = (s) => s.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+
+  function shortHtml(d) {
+    return `
+      <div class="short-bg" style="background:${d.bg}"></div>
+      <div class="short-top">Shorts</div>
+      <div class="short-person">${d.person}</div>
+      <div class="short-caption"><mark>${esc(d.caption)}</mark></div>
+      <div class="short-side"><div>♥<small>12K</small></div><div>💬<small>840</small></div><div>↪<small>Share</small></div></div>
+      <div class="short-meta"><b>${esc(d.channel)}</b>${esc(d.title)}</div>`;
+  }
+
+  function checkingPanel() {
+    return `<div class="gos-panel"><div class="gos-head"><div class="spinner"></div><div><div class="gos-title">Checking facts…</div><div class="gos-headline">Gran of Salt is looking this up</div></div></div></div>`;
+  }
+
+  function resultPanel(d, interactive) {
+    const c = d.claim;
+    const body = `<div class="gos-body"${d.open ? "" : " hidden"}>
+        <div class="gos-claim"><b>${c.v}</b><i>"${esc(c.text)}"</i>${esc(c.why)}<br>
+        Source: ${interactive ? `<a href="${c.url}" target="_blank" rel="noopener">${esc(c.src)}</a>` : esc(c.src)}</div>
+        <div class="gos-note">AI can make mistakes. Double-check important things.</div>
+      </div>`;
+    return `<div class="gos-panel ${d.tone}">
+      <div class="gos-head"><div class="gos-icon">${d.icon}</div>
+        <div><div class="gos-title">${d.label}</div><div class="gos-headline">${esc(d.headline)}</div></div>
+        ${interactive ? `<button class="gos-toggle" type="button" aria-expanded="${d.open}">${d.open ? "Hide" : "Why?"}</button>` : ""}
+      </div>${body}</div>`;
+  }
+
+  function wireToggle(screen) {
+    const btn = screen.querySelector(".gos-toggle");
+    if (!btn) return;
+    btn.addEventListener("click", () => {
+      const body = screen.querySelector(".gos-body");
+      const open = body.hidden;
+      body.hidden = !open;
+      btn.textContent = open ? "Hide" : "Why?";
+      btn.setAttribute("aria-expanded", String(open));
+    });
+  }
+
+  const timers = new WeakMap();
+  function play(screen, key, interactive) {
+    const d = DEMOS[key];
+    clearTimeout(timers.get(screen));
+    screen.innerHTML = shortHtml(d) + checkingPanel();
+    timers.set(screen, setTimeout(() => {
+      screen.querySelector(".gos-panel").outerHTML = resultPanel(d, interactive);
+      if (interactive) wireToggle(screen);
+    }, 1400));
+  }
+
+  // Interactive demo
+  const demoScreen = document.getElementById("demo-screen");
+  const tabs = document.querySelectorAll(".tab");
+  tabs.forEach((tab) => tab.addEventListener("click", () => {
+    tabs.forEach((t) => t.setAttribute("aria-selected", String(t === tab)));
+    play(demoScreen, tab.dataset.demo, true);
+  }));
+  play(demoScreen, "good", true);
+
+  // Hero phone cycles through the examples on its own
+  const heroScreen = document.getElementById("hero-screen");
+  const order = ["bad", "good", "warn"];
+  let i = 0;
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  play(heroScreen, order[0], false);
+  if (!reduce) setInterval(() => { i = (i + 1) % order.length; play(heroScreen, order[i], false); }, 6000);
+</script>
+</body>
+</html>

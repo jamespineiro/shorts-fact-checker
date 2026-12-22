@@ -1,4 +1,6 @@
-# Shorts Fact Checker
+# Gran of Salt
+
+*Finding misinformation, so you don't have to.* (Formerly "Shorts Fact Checker".)
 
 A free Chrome extension that fact-checks YouTube Shorts while you watch. It reads the Short's
 auto-generated captions, checks the claims with Google's Gemini AI and Wikipedia, and shows a
@@ -13,6 +15,14 @@ It was built to help older viewers avoid misinformation, like miracle cures, sca
 > **It's free, but there's a daily limit.** It runs on Gemini's free tier, which has a daily
 > request limit shared by everyone using the same key. Each Short uses 2 requests. If the limit runs
 > out, the panel says "Today's free fact-checks are used up", and it resets the next day.
+
+## Website
+
+The landing page is in `docs/` (`docs/index.html` plus `docs/assets/`). It's a single static page with no build step.
+
+- **Publish it free with GitHub Pages:** repo **Settings → Pages → Build and deployment → Deploy from a branch**, pick `main` and the `/docs` folder, then Save. It goes live at `https://<your-username>.github.io/<repo-name>/` in a minute or two.
+- **Fill in your links:** open `docs/index.html`, search for `SITE_CONFIG`, and paste your Google Form, Chrome Web Store, GitHub, email and social links. Empty links are hidden automatically.
+- **Team names and prices:** search for `EDIT:` comments in the same file.
 
 ## How it works
 

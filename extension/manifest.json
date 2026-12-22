@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Shorts Fact Checker",
+  "name": "Gran of Salt",
   "version": "2.0.0",
-  "description": "Free: automatically fact-checks YouTube Shorts and warns you about false or misleading claims.",
+  "description": "Gran of Salt: automatically fact-checks YouTube Shorts and warns you about false or misleading claims.",
   "permissions": [
     "storage"
   ],
@@ -39,7 +39,7 @@
   ],
   "options_page": "options.html",
   "action": {
-    "default_title": "Shorts Fact Checker settings"
+    "default_title": "Gran of Salt settings"
   },
   "icons": {
     "16": "icons/icon16.png",
