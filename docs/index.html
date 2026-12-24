@@ -279,6 +279,12 @@
     .member .role { font-weight: 600; color: var(--accent); font-size: 16px; }
     .member p { font-size: 16px; margin-top: 8px; }
     .contact-row { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin-top: 44px; }
+    .team-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px; }
+    @media (max-width: 1040px) { .team-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 680px) { .team-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 420px) { .team-grid { grid-template-columns: 1fr; } }
+    .member { padding: 24px 14px; }
+    .member p a { font-size: 14px; }
     .advisors { margin-top: 28px; text-align: center; color: var(--muted); font-size: 17px; }
 
     /* Footer */
@@ -656,33 +662,33 @@
       <div class="section-head center">
         <span class="eyebrow">About us</span>
         <h2>The team behind Gran of Salt</h2>
-        <p class="lead">We're a small team building simple, trustworthy tools that help older adults spot misinformation online.</p>
+        <p class="lead">We're a team of five at UMass Amherst building simple, trustworthy tools that help older adults spot misinformation online. Between us we cover AI, software, product design and business.</p>
       </div>
-      <!-- EDIT: put each person's real name, initials and a line about them -->
-      <div class="grid-4">
+      <div class="team-grid">
         <div class="card member t-blue">
-          <div class="avatar">AB</div>
-          <h3>Team Member</h3>
-          <div class="role">AI/ML Lead</div>
-          <p>Detects misleading claims and verifies sources.</p>
+          <div class="avatar">MB</div>
+          <h3>Mihika Bhave</h3>
+          <p><a href="mailto:mbhave@umass.edu">mbhave<wbr>@umass.edu</a></p>
         </div>
         <div class="card member t-navy">
-          <div class="avatar">CD</div>
-          <h3>Team Member</h3>
-          <div class="role">Software Lead</div>
-          <p>Builds the Chrome extension and social media integrations.</p>
+          <div class="avatar">JP</div>
+          <h3>James Pineiro</h3>
+          <p><a href="mailto:jpineiro@umass.edu">jpineiro<wbr>@umass.edu</a></p>
         </div>
         <div class="card member t-orange">
-          <div class="avatar">EF</div>
-          <h3>Team Member</h3>
-          <div class="role">Product Lead</div>
-          <p>Designs and tests senior-friendly interfaces.</p>
+          <div class="avatar">AS</div>
+          <h3>Adithi Sharan</h3>
+          <p><a href="mailto:asharan@umass.edu">asharan<wbr>@umass.edu</a></p>
         </div>
         <div class="card member t-green">
-          <div class="avatar">GH</div>
-          <h3>Team Member</h3>
-          <div class="role">Business Lead</div>
-          <p>Finds customers and partners with senior communities.</p>
+          <div class="avatar">MG</div>
+          <h3>Mahesh Ganesh</h3>
+          <p><a href="mailto:maheshganesh@umass.edu">maheshganesh<wbr>@umass.edu</a></p>
+        </div>
+        <div class="card member t-red">
+          <div class="avatar">TR</div>
+          <h3>Tyler Rafferty</h3>
+          <p><a href="mailto:tjrafferty@umass.edu">tjrafferty<wbr>@umass.edu</a></p>
         </div>
       </div>
       <p class="advisors">Planned advisors: a gerontologist, an AI &amp; misinformation expert, and an AgeTech entrepreneur.</p>
@@ -711,12 +717,12 @@
      ===================================================================== */
   const SITE_CONFIG = {
     // Google Form for feedback + waitlist (Forms > Send > link icon)
-    feedbackFormUrl: "",
+    feedbackFormUrl: "https://forms.gle/wLAeYt1J6pzZ1LXu7",
     // Chrome Web Store page once published. Until then, "Add to Chrome" goes to the install section.
     chromeStoreUrl: "",
     // Public GitHub repo (code only, never the ZIP with the API key)
     githubUrl: "https://github.com/jamespineiro/shorts-fact-checker",
-    contactEmail: "",
+    contactEmail: "jpineiro@umass.edu",
     socials: {
       instagram: "",
       tiktok: "",
