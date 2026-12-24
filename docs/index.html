@@ -159,7 +159,10 @@
     .tab b { display: block; font-size: 20px; color: var(--navy); }
     .tab span { font-size: 16px; color: var(--muted); }
     .demo-hint { margin-top: 20px; font-size: 16px; color: var(--muted); }
-    .video-slot { margin-top: 28px; }
+    .video-block { margin: 72px auto 0; max-width: 900px; text-align: center; }
+    .video-block h3 { font-size: clamp(26px, 3vw, 32px); }
+    .video-block p { color: var(--muted); margin-top: 8px; }
+    .video-slot { margin-top: 24px; box-shadow: var(--shadow); border-radius: var(--radius); }
     .video-slot iframe { width: 100%; aspect-ratio: 16/9; border: 0; border-radius: var(--radius); }
 
     /* Cards */
@@ -379,12 +382,16 @@
             </button>
           </div>
           <p class="demo-hint">These are examples made for this page. In real life, Gran of Salt works the same way on any YouTube Short with spoken words.</p>
-          <!-- Optional: paste a YouTube embed of your demo video here, e.g.
-          <div class="video-slot"><iframe src="https://www.youtube.com/embed/VIDEO_ID" title="Gran of Salt demo video" allowfullscreen></iframe></div>
-          -->
         </div>
         <div class="phone">
           <div class="screen" id="demo-screen" role="tabpanel" aria-live="polite"></div>
+        </div>
+      </div>
+      <div class="video-block">
+        <h3>Watch it on a real Short</h3>
+        <p>Here's Gran of Salt checking real YouTube Shorts in Chrome.</p>
+        <div class="video-slot">
+          <iframe src="https://www.youtube-nocookie.com/embed/NCQifB0Qnsk?rel=0" title="Gran of Salt demo video" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
         </div>
       </div>
     </div>
